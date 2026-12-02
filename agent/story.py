@@ -35,6 +35,17 @@ Exactly {n} scenes hon. JSON do:
     outline.setdefault("title", "Jungle Kahani")
     outline.setdefault("title_en", "Jungle Story")
     outline.setdefault("moral", "Dosti sabse badi taakat hai.")
+    if not isinstance(outline.get("characters"), list):
+    outline["characters"] = []
+
+if not isinstance(outline.get("scenes"), list):
+    raise RuntimeError("Gemini ne valid scenes generate nahi kiye")
+
+if len(outline["scenes"]) < n:
+    raise RuntimeError(
+        f"Gemini ne {n} scenes ke badle "
+        f"{len(outline['scenes'])} scenes diye"
+    )
 
     chars = "; ".join(
         f"{c.get('name', '')} = {c.get('look', '')}"
