@@ -1,0 +1,91 @@
+name: Daily Jungle Kahani
+
+on:
+  schedule:
+    - cron: "30 10 * * *"      # roz 4:00 PM IST (UTC 10:30). Badalna ho to yahan badlo
+    - cron: "0 3 * * 0"        # har Ravivaar 8:30 AM IST: analytics + diagnosis
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Video length (10/15/20). Khaali = random"
+        required: false
+      no_upload:
+        description: "true = sirf banao, upload mat karo"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jungle-kahani
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    if: github.event.schedule != '0 3 * * 0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+      FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: System packages (ffmpeg, Hindi font, text shaping)
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg fonts-noto-core libraqm0 libfribidi0
+      - run: pip install -r requirements.txt
+      - name: Video banao + upload
+        run: |
+          ARGS=""
+          if [ -n "${{ github.event.inputs.minutes }}" ]; then ARGS="$ARGS --minutes ${{ github.event.inputs.minutes }}"; fi
+          if [ "${{ github.event.inputs.no_upload }}" = "true" ]; then ARGS="$ARGS --no-upload"; fi
+          python main.py $ARGS
+      - name: History save (taaki kahani repeat na ho)
+        run: |
+          git config user.name "jungle-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add state || true
+          git diff --staged --quiet || (git commit -m "state update" && git push)
+      - name: Video artifact (7 din tak download kar sakte ho)
+        uses: actions/upload-artifact@v4
+        with:
+          name: output
+          path: |
+            output/**/long.mp4
+            output/**/thumb.jpg
+            output/**/short_*.mp4
+            output/**/reel_*.mp4
+            output/**/result.json
+          retention-days: 7
+
+  weekly-analytics:
+    if: github.event.schedule == '0 3 * * 0'
+    runs-on: ubuntu-latest
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m agent.analytics
+      - run: |
+          git config user.name "jungle-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add reports state || true
+          git diff --staged --quiet || (git commit -m "weekly analytics" && git push)
