@@ -1,5 +1,7 @@
-"""Scene ki tasveer: Pollinations (free, bina key) se AI image; na mile to PIL se jungle bana deta hai."""
+"""Scene ki tasveer: Pollinations (gen.pollinations.ai, API key chahiye) se AI image;
+na mile to PIL se jungle bana deta hai. Fail hone ki wajah log mein likhi aati hai."""
 import io
+import os
 import random
 import time
 import urllib.parse
@@ -36,24 +38,35 @@ def procedural_jungle(seed: int, w: int, h: int) -> Image.Image:
     return img.filter(ImageFilter.GaussianBlur(1.2))
 
 
+def _pollinations(prompt: str, seed: int, w: int, h: int):
+    key = os.environ.get("POLLINATIONS_API_KEY", "").strip()
+    model = os.environ.get("IMAGE_MODEL", "flux")
+    url = ("https://gen.pollinations.ai/image/" + urllib.parse.quote(prompt)
+           + f"?model={model}&width={w}&height={h}&seed={seed}")
+    headers = {"Authorization": f"Bearer {key}"} if key else {}
+    for i in range(3):
+        try:
+            r = requests.get(url, headers=headers, timeout=150)
+        except requests.RequestException as e:
+            print(f"  image request error: {e}")
+            time.sleep(5 * (i + 1))
+            continue
+        if r.status_code == 200 and r.headers.get("content-type", "").startswith("image"):
+            return Image.open(io.BytesIO(r.content)).convert("RGB")
+        print(f"  image API {r.status_code}: {r.text[:160]!r}")
+        if r.status_code in (401, 402, 403):   # key/credit ki dikkat, retry bekar
+            break
+        time.sleep(6 * (i + 1))
+    return None
+
+
 def get_image(prompt: str, seed: int, out_png: str, offline: bool = False) -> str:
     w, h = CONFIG["width"], CONFIG["height"]
     img = None
     if not offline:
-        full = f"{prompt}, {CONFIG['image_style']}"
-        url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(full)
-               + f"?width={w}&height={h}&seed={seed}&nologo=true&model=flux")
-        for i in range(4):
-            try:
-                r = requests.get(url, timeout=120)
-                if r.status_code == 200 and r.headers.get("content-type", "").startswith("image"):
-                    img = Image.open(io.BytesIO(r.content)).convert("RGB")
-                    break
-            except requests.RequestException:
-                pass
-            time.sleep(6 * (i + 1))
+        img = _pollinations(f"{prompt}, {CONFIG['image_style']}", seed, w, h)
     if img is None:
-        print("  image API nahi mili, procedural jungle bana raha hoon")
+        print("  AI image nahi mili, procedural jungle bana raha hoon")
         img = procedural_jungle(seed, w, h)
     img = img.resize((w, h), Image.LANCZOS)
     img.save(out_png)

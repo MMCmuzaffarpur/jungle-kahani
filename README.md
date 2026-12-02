@@ -22,6 +22,8 @@ Roz ek nayi Hindi jungle kahani (10/15/20 min) → animated video (lip-sync masc
 1. **Repo banao** (GitHub) aur ye poora folder push karo. Workflow ko chalane ke liye repo ka
    *Settings → Actions → General → Workflow permissions → Read and write* rakho.
 2. **Gemini key**: https://aistudio.google.com/apikey → secret `GEMINI_API_KEY`.
+   **Image key (Pollinations)**: https://enter.pollinations.ai par login karke API key banao → secret `POLLINATIONS_API_KEY`.
+   (Bina key ke AI images nahi aati, sirf basic jungle drawing banti hai. Fail hone par log mein wajah likhi aati hai.)
 3. **YouTube**:
    - console.cloud.google.com → naya project → *YouTube Data API v3* + *YouTube Analytics API* enable.
    - OAuth consent screen (External) + OAuth client "Desktop app" → `client_secret.json` download.
