@@ -37,7 +37,11 @@ LAGBHAG 105-120 shabd (ek scene ~45 sec bolne layak), sunne mein maza aaye, chho
 Har scene ke liye "image_prompt" English mein do: wohi kirdaar looks yaad rakh kar, setting + action + emotion, 1-2 sentence.
 Scenes: {part}
 JSON do: {{"scenes":[{{"narration":"...", "image_prompt":"..."}}]}}""")
-        for s, meta in zip(res["scenes"], part):
+                items = res if isinstance(res, list) else next((v for v in res.values() if isinstance(v, list)), [])
+        for s, meta in zip(items, part):
+            if not isinstance(s, dict):
+                s = {"narration": str(s), "image_prompt": meta.get("beat", "jungle animals")}
+            s.setdefault("image_prompt", meta.get("beat", "jungle animals"))
             s["heading"] = meta["heading"]
             out.append(s)
         prev_tail = out[-1]["narration"][-200:]
