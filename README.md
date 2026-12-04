@@ -3,7 +3,21 @@
 Roz ek nayi Hindi jungle kahani (10/15/20 min) → animated video (lip-sync mascot) → thumbnail → SEO →
 3 YouTube Shorts + 3 Reels → YouTube / Instagram / Facebook par auto-upload. Sab free tools, GitHub Actions par.
 
-## Pipeline
+## Daily 2 x 3D Shorts (10-20 sec) - `shorts.yml`
+Roz 12:00 PM aur 7:00 PM IST par ek-ek Short banti aur upload hoti hai: nayi mini-kahani, 9:16 AI image, **AI se chalta hua clip**, Hindi awaaz, caption, music, SEO title/description/tags.
+
+Clip banane ke tareeke (`agent/config.py` -> `short.providers`, is order mein try hote hain):
+| Tareeka | Secret | Kharcha | Note |
+|---|---|---|---|
+| `fal` | `FAL_KEY` (fal.ai) | Paid. Page par ek clip ~$0.15 likha tha; 2 Shorts x 3 clips = ~$0.9/din (~Rs 80). Frames badhane par price badal sakta hai, fal.ai par dekh lo | Sabse behtar aur bharosemand |
+| `hf` | `HF_TOKEN` (huggingface.co) | Free | ZeroGPU quota kam hai (free account ~5 min GPU/din), isliye roz 1 Short se zyada nahi chalega; Space busy/band ho sakta hai |
+| `kenburns` | - | Free | AI nahi, sirf tasveer par zoom. `allow_kenburns_fallback = False` karoge to ye band |
+
+Secrets: `GEMINI_API_KEY`, `POLLINATIONS_API_KEY`, `YT_*` + (`FAL_KEY` aur/ya `HF_TOKEN`).
+Test: Actions -> **Daily 3D Shorts** -> Run workflow (`no_upload = true`) -> Artifacts mein `short.mp4`.
+Local offline test: `python main_short.py --test`.
+
+## Pipeline (lambi video, `daily.yml`, ab sirf haath se)
 
 | Step | Kaun karta hai | Free? |
 |---|---|---|

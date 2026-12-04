@@ -2,7 +2,7 @@ name: Daily Jungle Kahani
 
 on:
   schedule:
-    - cron: "30 10 * * *"      # roz 4:00 PM IST (UTC 10:30). Badalna ho to yahan badlo
+    # Lambi video ka roz ka schedule band hai (ab roz 2 Shorts chalti hain: shorts.yml). Haath se Run workflow se chal sakti hai.
     - cron: "0 3 * * 0"        # har Ravivaar 8:30 AM IST: analytics + diagnosis
   workflow_dispatch:
     inputs:
@@ -44,7 +44,8 @@ jobs:
       - name: System packages (ffmpeg, Hindi font, text shaping)
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y ffmpeg fonts-noto-core libraqm0 libfribidi0
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-lohit-deva fonts-deva libraqm0 libfribidi0
+          fc-match "sans-serif:lang=hi:bold" -f "Hindi font: %{file}\n"
       - run: pip install -r requirements.txt
       - name: Video banao + upload
         run: |

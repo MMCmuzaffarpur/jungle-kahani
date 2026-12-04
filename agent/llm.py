@@ -178,6 +178,7 @@ Do not truncate the response.
         )
 
         try:
+<<<<<<< Updated upstream
             return clean_json(raw)
 
         except (ValueError, json.JSONDecodeError) as e:
@@ -197,3 +198,9 @@ Do not truncate the response.
         f"JSON parse failed after 3 attempts: {last_error}. "
         f"Check {LOG_FILE}"
     )
+=======
+            return json.loads(text)
+        except json.JSONDecodeError as e:
+            err = e
+    raise RuntimeError(f"JSON parse fail: {err}")
+>>>>>>> Stashed changes

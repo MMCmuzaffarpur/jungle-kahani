@@ -1,0 +1,64 @@
+name: Daily 3D Shorts
+
+on:
+  schedule:
+    - cron: "30 6 * * *"      # roz 12:00 PM IST
+    - cron: "30 13 * * *"     # roz 7:00 PM IST
+  workflow_dispatch:
+    inputs:
+      no_upload:
+        description: "true = sirf banao, upload mat karo"
+        required: false
+        default: "true"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jungle-shorts
+  cancel-in-progress: false
+
+jobs:
+  short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
+      FAL_KEY: ${{ secrets.FAL_KEY }}
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: System packages (ffmpeg, Hindi fonts)
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-lohit-deva fonts-deva libraqm0 libfribidi0
+          fc-match "sans-serif:lang=hi:bold" -f "Hindi font: %{file}\n"
+      - run: pip install -r requirements.txt
+      - name: Short banao + upload
+        run: |
+          ARGS=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.no_upload }}" != "false" ]; then ARGS="--no-upload"; fi
+          python main_short.py $ARGS
+      - name: History save (kahani repeat na ho)
+        run: |
+          git config user.name "jungle-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git pull --rebase --autostash || true
+          git add state || true
+          git diff --staged --quiet || (git commit -m "shorts history" && git push)
+      - name: Short download (7 din)
+        uses: actions/upload-artifact@v4
+        with:
+          name: short
+          path: |
+            output/**/short.mp4
+            output/**/result.json
+          retention-days: 7

@@ -60,11 +60,14 @@ def _pollinations(prompt: str, seed: int, w: int, h: int):
     return None
 
 
-def get_image(prompt: str, seed: int, out_png: str, offline: bool = False) -> str:
-    w, h = CONFIG["width"], CONFIG["height"]
+def get_image(prompt: str, seed: int, out_png: str, offline: bool = False, size=None, strict: bool = False) -> str:
+    """size=(w,h) vertical Shorts ke liye. strict=True: AI image na mile to error (kharab video upload na ho)."""
+    w, h = size or (CONFIG["width"], CONFIG["height"])
     img = None
     if not offline:
         img = _pollinations(f"{prompt}, {CONFIG['image_style']}", seed, w, h)
+    if img is None and strict and not offline:
+        raise RuntimeError("AI image nahi mili (POLLINATIONS_API_KEY check karo)")
     if img is None:
         print("  AI image nahi mili, procedural jungle bana raha hoon")
         img = procedural_jungle(seed, w, h)

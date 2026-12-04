@@ -37,6 +37,15 @@ _FONT_CANDIDATES = [
 
 
 def find_font() -> str:
+    # Pehle fontconfig se poochho: "mujhe Hindi (Devanagari) wala bold font do"
+    try:
+        r = subprocess.run(["fc-match", "sans-serif:lang=hi:bold", "-f", "%{file}"],
+                           capture_output=True, text=True, timeout=15)
+        p = r.stdout.strip()
+        if r.returncode == 0 and p and Path(p).exists():
+            return p
+    except Exception:
+        pass
     for pat in _FONT_CANDIDATES:
         hits = sorted(glob.glob(pat, recursive=True))
         if hits:
